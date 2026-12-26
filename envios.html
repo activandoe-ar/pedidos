@@ -1,7 +1,132 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<meta charset="utf-8"><!DOCTYPE html>
+<html lang="es">
+<head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Envíos por WhatsApp</title>
+<style>
+:root{--ink:#1f2933;--mut:#6b7785;--bg:#f4f1ea;--card:#fff;--ac:#2f6f4f;--wa:#1fa855;--bd:#e3ded3;--warn:#a4452c}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+main{max-width:900px;margin:0 auto;padding:14px}
+h1{font-size:20px;margin:6px 0 10px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
+input,select,textarea,button{font:inherit}
+input,select,textarea{border:1.5px solid var(--bd);border-radius:8px;padding:9px;width:100%;background:#fff}
+textarea{min-height:110px}
+button{border:0;border-radius:8px;padding:9px 12px;cursor:pointer;font-weight:600;background:#e9e5da;color:var(--ink)}
+button.wa{background:var(--wa);color:#fff}
+button.p{background:var(--ac);color:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1 1 140px}
+.tabs button{flex:1;padding:12px}
+.tabs button.on{background:var(--ac);color:#fff}
+.bn{padding:10px 12px;border-radius:8px;background:#fff6dc;border:1px solid #ecd9a0;margin-bottom:10px}
+.bn.red{background:#fbe9e4;border-color:#e8b9ac;color:var(--warn)}
+table{width:100%;border-collapse:collapse}
+td{padding:8px 4px;border-top:1px solid var(--bd);vertical-align:middle}
+.n{font-weight:600}.s{color:var(--mut);font-size:13px}
+.v{font-size:11px;background:#fff0c2;border-radius:99px;padding:1px 7px;margin-left:4px}
+.ok{color:var(--ac);font-size:13px;white-space:nowrap}
+td.a{text-align:right;white-space:nowrap}
+td.a button{margin-left:4px}
+#login{max-width:340px;margin:60px auto}
+#login input{margin-bottom:8px}
+.err{color:var(--warn);margin:6px 0}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const SB_URL='https://aixruzmugmcupbiymouk.supabase.co';
+const SB_KEY='sb_publishable_Lkd7Px-c_HS0A98KZzFVlQ_JgG0Rl4N';
+const EMP={calz:{cod:'CALZ',nombre:'CALZ',desde:'+5411944710113'},trib:{cod:'TRIB',nombre:'Tribunales',desde:'+5491131582003'}};
+const LIMITE_DIA=40;
+const MSG0='Hola {nombre}! 👋 Te escribimos del Bar del Calz. Ahora podés elegir tu menú con anticipación desde tu link personal, sin usuario ni contraseña: {link}\nGuardá este número para recibir novedades. ¡Gracias!';
+const app=document.getElementById('app');
+let ses=null,rows=[],emp=(new URLSearchParams(location.search).get('e')==='trib')?'trib':'calz',filtro={q:'',est:'pend'};
+
+function el(t,a,...k){const e=document.createElement(t);for(const x in(a||{})){if(x==='class')e.className=a[x];else if(x.startsWith('on'))e[x]=a[x];else e.setAttribute(x,a[x])}for(const c of k.flat())if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c));return e}
+function titulo(s){return(s||'').toLowerCase().replace(/(^|\s)\S/g,m=>m.toUpperCase())}
+function lsGet(k,d){try{return localStorage.getItem(k)||d}catch(e){return d}}
+function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+const base=()=>location.href.replace(/[?#].*$/,'').replace(/[^/]*$/,'');
+
+async function auth(body,grant){
+  const r=await fetch(SB_URL+'/auth/v1/token?grant_type='+grant,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const j=await r.json();if(!r.ok)throw new Error('Usuario o contraseña incorrectos');
+  ses={at:j.access_token,rt:j.refresh_token};lsSession();
+}
+function lsSession(){try{sessionStorage.setItem('ses',JSON.stringify(ses))}catch(e){}}
+async function api(path,opt={},retry=true){
+  const r=await fetch(SB_URL+'/rest/v1/'+path,{...opt,headers:{apikey:SB_KEY,Authorization:'Bearer '+ses.at,'Content-Type':'application/json',...(opt.headers||{})}});
+  if(r.status===401&&retry){try{await auth({refresh_token:ses.rt},'refresh_token')}catch(e){ses=null;return login('Se venció la sesión, entrá de nuevo.')}return api(path,opt,false)}
+  if(!r.ok)throw new Error('Error '+r.status);
+  return r.status===204||opt.method==='PATCH'?null:r.json();
+}
+
+function login(msg){
+  const u=el('input',{placeholder:'Usuario',autocomplete:'username'}),p=el('input',{type:'password',placeholder:'Contraseña',autocomplete:'current-password'}),e=el('div',{class:'err'},msg||'');
+  const f=el('form',{id:'login',class:'card',onsubmit:async ev=>{ev.preventDefault();try{await auth({email:u.value.trim().toLowerCase()+'@servicorp.local',password:p.value},'password');await cargar()}catch(x){e.textContent=x.message}}},el('h1',{},'Envíos por WhatsApp'),u,p,el('button',{class:'p',style:'width:100%'},'Entrar'),e);
+  app.replaceChildren(f);
+}
+
+async function cargar(){
+  try{
+    rows=await api('usuarios?select=id,nombre,sector,celular,perfil,base,links_pedido(token,activo,enviado_at)&base=in.(CALZ,TRIB)&order=nombre&limit=2000');
+  }catch(e){return login('No se pudieron cargar los datos: '+e.message)}
+  pintar();
+}
+const lk=r=>Array.isArray(r.links_pedido)?r.links_pedido[0]:r.links_pedido;
+const corpDe=r=>r.base;
+const hoyStr=()=>new Date().toDateString();
+const enviadosHoy=()=>rows.filter(r=>{const l=lk(r);return l&&l.enviado_at&&new Date(l.enviado_at).toDateString()===hoyStr()}).length;
+
+function msgPara(r){const l=lk(r);return lsGet('msg',MSG0).replaceAll('{nombre}',titulo((r.nombre||'').split(' ')[0])).replaceAll('{link}',base()+'?t='+l.token)}
+async function enviar(r){
+  const l=lk(r);if(!l||!l.activo)return alert('Este cliente no tiene link activo.');
+  if(enviadosHoy()>=LIMITE_DIA&&!confirm('Ya enviaste '+enviadosHoy()+' hoy. Para cuidar el número conviene frenar en '+LIMITE_DIA+'. ¿Enviar igual?'))return;
+  window.open('https://wa.me/'+r.celular+'?text='+encodeURIComponent(msgPara(r)),'wa_'+emp);
+  const ahora=new Date().toISOString();
+  try{await api('links_pedido?usuario_id=eq.'+r.id,{method:'PATCH',body:JSON.stringify({enviado_at:ahora}),headers:{Prefer:'return=minimal'}});l.enviado_at=ahora}catch(e){alert('Se abrió WhatsApp pero no pude marcarlo como enviado.')}
+  pintar();
+}
+
+function pintar(){
+  const E=EMP[emp],lista=rows.filter(r=>corpDe(r)===E.cod&&lk(r));
+  const hoy=enviadosHoy(),env=lista.filter(r=>lk(r).enviado_at).length;
+  const q=el('input',{placeholder:'Buscar nombre, despacho o celular',value:filtro.q,oninput:ev=>{filtro.q=ev.target.value;tabla()}});
+  const est=el('select',{onchange:ev=>{filtro.est=ev.target.value;pintar()}},...[['pend','Pendientes'],['env','Enviados'],['todos','Todos']].map(([v,t])=>el('option',{value:v,...(filtro.est===v?{selected:''}:{})},t)));
+  const ta=el('textarea',{oninput:ev=>lsSet('msg',ev.target.value)});ta.value=lsGet('msg',MSG0);
+  const tb=el('table');
+  function tabla(){
+    const v=lista.filter(r=>{const l=lk(r),t=(r.nombre+' '+(r.sector||'')+' '+r.celular).toLowerCase();return t.includes(filtro.q.toLowerCase())&&(filtro.est==='todos'||(filtro.est==='pend')===!l.enviado_at)});
+    tb.replaceChildren(...v.map(r=>{const l=lk(r);return el('tr',{},
+      el('td',{},el('div',{class:'n'},titulo(r.nombre),r.perfil?el('span',{class:'v'},r.perfil):null),el('div',{class:'s'},(r.sector||'—')+' · '+r.celular)),
+      el('td',{class:'a'},l.enviado_at?el('span',{class:'ok'},'✓ '+new Date(l.enviado_at).toLocaleDateString('es-AR',{day:'numeric',month:'numeric'})+' '):null,
+        el('button',{onclick:()=>navigator.clipboard&&navigator.clipboard.writeText(msgPara(r)).then(()=>{})},'Copiar'),
+        el('button',{class:'wa',onclick:()=>enviar(r)},l.enviado_at?'Reenviar':'WhatsApp')))}));
+  }
+  tabla();
+  app.replaceChildren(el('h1',{},'Envíos por WhatsApp'),
+    el('div',{class:'row tabs card'},...Object.entries(EMP).map(([k,e])=>el('button',{class:emp===k?'on':'',onclick:()=>{emp=k;pintar()}},e.nombre))),
+    el('div',{class:'bn'},'Estos mensajes deben salir del WhatsApp ',el('b',{},E.desde),'. Abrí esta pantalla en el navegador o teléfono que tenga ese WhatsApp con la sesión iniciada: el botón abre la conversación con el cliente ya escrita y vos tocás "Enviar".'),
+    base().startsWith('http')?null:el('div',{class:'bn red'},'Abriste el archivo desde tu computadora: los links saldrían rotos. Usá la dirección publicada en internet.'),
+    el('div',{class:'bn'+(hoy>=LIMITE_DIA?' red':'')},'Enviados hoy: ',el('b',{},hoy+' / '+LIMITE_DIA),' · Total de '+E.nombre+': '+env+' de '+lista.length),
+    el('div',{class:'card'},el('label',{class:'s'},'Mensaje ({nombre} y {link} se completan solos)'),ta),
+    el('div',{class:'card'},el('div',{class:'row'},q,est),tb),
+    el('button',{onclick:()=>{ses=null;try{sessionStorage.clear()}catch(e){}login()}},'Salir'));
+}
+
+try{const s=sessionStorage.getItem('ses');if(s){ses=JSON.parse(s);cargar()}else login()}catch(e){login()}
+</script>
+</body>
+</html>
+
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Envíos por WhatsApp</title>
