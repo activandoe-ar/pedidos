@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Elegí tu menú</title>
+<style>
+:root{--ink:#1f2933;--mut:#6b7785;--bg:#f4f1ea;--card:#fff;--ac:#2f6f4f;--acd:#245a40;--bd:#e3ded3;--warn:#a4452c}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+main{max-width:560px;margin:0 auto;padding:16px 14px 48px}
+h1{font-size:22px;margin:8px 0 2px}
+.sub{color:var(--mut);margin:0 0 16px;font-size:15px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:14px}
+.card h2{font-size:17px;margin:0 0 2px;text-transform:capitalize}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:#e8efe9;color:var(--acd);margin-left:6px;vertical-align:middle;text-transform:none}
+.tag.off{background:#eee;color:var(--mut)}
+fieldset{border:0;padding:0;margin:12px 0 0}
+legend{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mut);padding:0;margin-bottom:6px}
+label.op{display:flex;gap:10px;align-items:center;padding:12px;border:1.5px solid var(--bd);border-radius:10px;margin-bottom:6px;cursor:pointer;min-height:48px}
+label.op:has(input:checked){border-color:var(--ac);background:#eef5f0}
+input[type=radio]{width:20px;height:20px;accent-color:var(--ac);flex:none}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:13px 16px;cursor:pointer;min-height:48px}
+.go{background:var(--ac);color:#fff;width:100%;margin-top:12px}
+.go:disabled{opacity:.5}
+.no{background:none;color:var(--warn);width:100%;margin-top:4px;font-weight:500}
+.ok{background:#e8efe9;color:var(--acd);padding:10px 12px;border-radius:10px;margin-top:10px;font-size:15px}
+.err{background:#fbe9e4;color:var(--warn);padding:12px;border-radius:10px;font-size:15px}
+.mine{margin-top:8px;font-size:15px}
+</style>
+</head>
+<body>
+<main id="app"><p class="sub">Cargando…</p></main>
+<script>
+const SB_URL='https://aixruzmugmcupbiymouk.supabase.co';
+const SB_KEY='sb_publishable_Lkd7Px-c_HS0A98KZzFVlQ_JgG0Rl4N';
+const app=document.getElementById('app');
+const token=new URLSearchParams(location.search).get('t')||'';
+const MSG={link_invalido:'Este link no es válido o fue desactivado. Pedí uno nuevo por WhatsApp.',link_vencido:'Este link venció. Pedí uno nuevo por WhatsApp.',fuera_de_plazo:'Ese día ya está cerrado: se elige con anticipación.',sin_menu:'Todavía no hay menú cargado para ese día.',plato_invalido:'Ese plato ya no está disponible. Actualizá la página.',postre_invalido:'Ese postre ya no está disponible. Actualizá la página.'};
+
+function el(t,a,...k){const e=document.createElement(t);for(const x in(a||{})){if(x==='class')e.className=a[x];else if(x.startsWith('on'))e[x]=a[x];else e.setAttribute(x,a[x])}for(const c of k.flat())if(c!=null)e.append(c.nodeType?c:document.createTextNode(c));return e}
+function titulo(s){return(s||'').toLowerCase().replace(/(^|\s)\S/g,m=>m.toUpperCase())}
+function diaTxt(f){const[y,m,d]=f.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'})}
+
+async function rpc(fn,args){
+  const r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(args)});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){const c=(j.message||'').trim();const e=new Error(MSG[c]||'No pudimos completar la acción. Probá de nuevo en un momento.');e.code=c;throw e}
+  return j;
+}
+function fail(msg){app.replaceChildren(el('div',{class:'err'},msg))}
+
+function diaCard(d){
+  const c=el('div',{class:'card'});
+  c.append(el('h2',{},diaTxt(d.fecha),el('span',{class:'tag'+(d.abierto?'':' off')},d.abierto?'Podés elegir':'Cerrado')));
+  const ped=d.pedido;
+  if(!d.abierto){
+    c.append(el('div',{class:'mine'},ped?('Tu pedido: '+ped.principal+(ped.postre&&ped.postre!=='sin postre'?' + '+ped.postre:'')):'Ya no se puede pedir para este día.'));
+    return c;
+  }
+  const form=el('form');
+  const g1=el('fieldset',{},el('legend',{},'Plato principal'));
+  d.principales.forEach((p,i)=>g1.append(el('label',{class:'op'},el('input',{type:'radio',name:'p',value:p,required:'',...(ped&&ped.principal===p?{checked:''}:{})}),p)));
+  form.append(g1);
+  if(d.postres.length){
+    const g2=el('fieldset',{},el('legend',{},'Postre'));
+    g2.append(el('label',{class:'op'},el('input',{type:'radio',name:'q',value:'',...(!ped||ped.postre==='sin postre'?{checked:''}:{})}),'Sin postre'));
+    d.postres.forEach(p=>g2.append(el('label',{class:'op'},el('input',{type:'radio',name:'q',value:p,...(ped&&ped.postre===p?{checked:''}:{})}),p)));
+    form.append(g2);
+  }
+  const msg=el('div');
+  const go=el('button',{class:'go',type:'submit'},ped?'Guardar cambio':'Confirmar pedido');
+  form.append(go);
+  if(ped)form.append(el('button',{class:'no',type:'button',onclick:()=>enviar('',''),},'Cancelar este pedido'));
+  form.append(msg);
+  async function enviar(p,q){
+    go.disabled=true;msg.replaceChildren();
+    try{await rpc('link_pedir',{p_token:token,p_fecha:d.fecha,p_principal:p,p_postre:q});await cargar(d.fecha)}
+    catch(e){msg.replaceChildren(el('div',{class:'err'},e.message));go.disabled=false}
+  }
+  form.onsubmit=ev=>{ev.preventDefault();const f=new FormData(form);enviar(f.get('p')||'',f.get('q')||'')};
+  c.append(form);
+  return c;
+}
+
+async function cargar(okFecha){
+  let r;
+  try{r=await rpc('link_menu',{p_token:token})}catch(e){return fail(e.message)}
+  const out=[el('h1',{},'Hola, '+titulo((r.nombre||'').split(' ')[0])+' 👋'),el('p',{class:'sub'},r.comercio+' · Elegí tu menú con anticipación.')];
+  if(!r.dias.length)out.push(el('div',{class:'card'},'Todavía no hay menús cargados para los próximos días. Volvé a entrar más tarde.'));
+  r.dias.forEach(d=>{const c=diaCard(d);if(d.fecha===okFecha&&d.pedido)c.append(el('div',{class:'ok'},'✓ Listo, tu pedido quedó guardado.'));out.push(c)});
+  app.replaceChildren(...out);
+}
+if(!token)fail('Falta el código en el link. Pedí tu link personal por WhatsApp.');else cargar();
+</script>
+</body>
+</html>
