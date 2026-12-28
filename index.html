@@ -62,7 +62,7 @@ function diaCard(d){
     return c;
   }
   const form=el('form');
-  const g1=el('fieldset',{},el('legend',{},'Plato principal'));
+  const g1=el('fieldset',{},el('legend',{},'Menú del día'));
   d.principales.forEach((p,i)=>g1.append(el('label',{class:'op'},el('input',{type:'radio',name:'p',value:p,required:'',...(ped&&ped.principal===p?{checked:''}:{})}),p)));
   form.append(g1);
   if(d.postres.length){
