@@ -43,7 +43,7 @@ const SB_URL='https://aixruzmugmcupbiymouk.supabase.co';
 const SB_KEY='sb_publishable_Lkd7Px-c_HS0A98KZzFVlQ_JgG0Rl4N';
 const EMP={calz:{cod:'CALZ',nombre:'CALZ',desde:'+5411944710113'},trib:{cod:'TRIB',nombre:'Tribunales',desde:'+5491131582003'}};
 const LIMITE_DIA=40;
-const MSG0='Hola {nombre}! Te escribimos del Bar del Calz. Ahora podés elegir tu menú con anticipación desde tu link personal, sin usuario ni contraseña: {link}\nGuardá este número para recibir novedades. ¡Gracias!';
+const MSG0='Hola {nombre}! 👋🏼 Te escribimos del Bar del Calz. Ahora podés elegir tu menú con anticipación desde tu link personal, sin usuario ni contraseña: {link}\nGuardá este número para recibir novedades. ¡Gracias!';
 const app=document.getElementById('app');
 let ses=null,rows=[],emp=(new URLSearchParams(location.search).get('e')==='trib')?'trib':'calz',filtro={q:'',est:'pend'};
 
@@ -83,11 +83,11 @@ const corpDe=r=>r.base;
 const hoyStr=()=>new Date().toDateString();
 const enviadosHoy=()=>rows.filter(r=>{const l=lk(r);return l&&l.enviado_at&&new Date(l.enviado_at).toDateString()===hoyStr()}).length;
 
-function msgPara(r){const l=lk(r);return lsGet('msg',MSG0).replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu,'').replaceAll('{nombre}',titulo((r.nombre||'').split(' ')[0])).replaceAll('{link}',base()+'?t='+l.token)}
+function msgPara(r){const l=lk(r);return lsGet('msg',MSG0).replace(/\uFFFD/g,'').replaceAll('{nombre}',titulo((r.nombre||'').split(' ')[0])).replaceAll('{link}',base()+'?t='+l.token)}
 async function enviar(r){
   const l=lk(r);if(!l||!l.activo)return alert('Este cliente no tiene link activo.');
   if(enviadosHoy()>=LIMITE_DIA&&!confirm('Ya enviaste '+enviadosHoy()+' hoy. Para cuidar el número conviene frenar en '+LIMITE_DIA+'. ¿Enviar igual?'))return;
-  window.open('https://wa.me/'+r.celular+'?text='+encodeURIComponent(msgPara(r)),'wa_'+emp);
+  window.open('https://web.whatsapp.com/send?phone='+r.celular+'&text='+encodeURIComponent(msgPara(r)),'wa_'+emp);
   const ahora=new Date().toISOString();
   try{await api('links_pedido?usuario_id=eq.'+r.id,{method:'PATCH',body:JSON.stringify({enviado_at:ahora}),headers:{Prefer:'return=minimal'}});l.enviado_at=ahora}catch(e){alert('Se abrió WhatsApp pero no pude marcarlo como enviado.')}
   pintar();
@@ -98,7 +98,7 @@ function pintar(){
   const hoy=enviadosHoy(),env=lista.filter(r=>lk(r).enviado_at).length;
   const q=el('input',{placeholder:'Buscar nombre, despacho o celular',value:filtro.q,oninput:ev=>{filtro.q=ev.target.value;tabla()}});
   const est=el('select',{onchange:ev=>{filtro.est=ev.target.value;pintar()}},...[['pend','Pendientes'],['env','Enviados'],['todos','Todos']].map(([v,t])=>el('option',{value:v,...(filtro.est===v?{selected:''}:{})},t)));
-  const ta=el('textarea',{oninput:ev=>lsSet('msg',ev.target.value)});ta.value=lsGet('msg',MSG0);
+  const ta=el('textarea',{oninput:ev=>lsSet('msg',ev.target.value)});ta.value=lsGet('msg',MSG0).replace(/\uFFFD/g,'');
   const tb=el('table');
   function tabla(){
     const v=lista.filter(r=>{const l=lk(r),t=(r.nombre+' '+(r.sector||'')+' '+r.celular).toLowerCase();return t.includes(filtro.q.toLowerCase())&&(filtro.est==='todos'||(filtro.est==='pend')===!l.enviado_at)});
