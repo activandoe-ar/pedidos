@@ -88,7 +88,7 @@ async function enviar(r){
   const l=lk(r);if(!l||!l.activo)return alert('Este cliente no tiene link activo.');
   if(enviadosHoy()>=LIMITE_DIA&&!confirm('Ya enviaste '+enviadosHoy()+' hoy. Para cuidar el número conviene frenar en '+LIMITE_DIA+'. ¿Enviar igual?'))return;
   const txt=msgPara(r);try{navigator.clipboard.writeText(txt)}catch(_){}
-  window.open((emp==='trib'?'https://web.whatsapp.com/send?phone='+r.celular+'&text=':'https://wa.me/'+r.celular+'?text=')+encodeURIComponent(txt),'wa_'+emp);
+  window.open((emp==='trib'?'https://web.whatsapp.com/send?phone='+r.celular+'&text=':'https://wa.me/'+r.celular+'?')+(emp==='trib'?encodeURIComponent(txt):''),'wa_'+emp);
   const ahora=new Date().toISOString();
   try{await api('links_pedido?usuario_id=eq.'+r.id,{method:'PATCH',body:JSON.stringify({enviado_at:ahora}),headers:{Prefer:'return=minimal'}});l.enviado_at=ahora}catch(e){alert('Se abrió WhatsApp pero no pude marcarlo como enviado.')}
   pintar();
