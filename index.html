@@ -84,8 +84,8 @@ function pantallaLicencia(){
     try{await rpc('link_licencia',{p_token:token,p_desde:rSi.checked?d1.value:null,p_hasta:rSi.checked?d2.value:null});editLic=false;await cargar()}
     catch(e){msg.replaceChildren(el('div',{class:'err'},e.message));go.disabled=false}
   }},'Continuar');
-  app.replaceChildren(...cabecera(),el('div',{class:'card'},el('h2',{},'¿Vas a estar de licencia?'),
-    el('p',{class:'sub',style:'margin:4px 0 10px'},'Así no te mostramos menús de esos días ni te escribimos mientras no estés.'),
+  app.replaceChildren(...cabecera(),el('div',{class:'card'},el('h2',{},'Indicanos cuando vas a estar de licencia'),
+    el('p',{class:'sub',style:'margin:4px 0 10px'},'Así no te mostramos los menús en esos días ni te escribimos mientras descansas.'),
     el('label',{class:'op'},rNo,'No, no me tomo licencia'),el('label',{class:'op'},rSi,'Sí, voy a estar de licencia'),fechas,go,msg));
 }
 
