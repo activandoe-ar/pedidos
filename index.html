@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Elegí tu menú. ServiCorp</title>
-<meta property="og:title" content="Elegí tu menú. ServiCorp">
+<title>ServiCorp para Bar del Calz</title>
+<meta property="og:title" content="ServiCorp para Bar del Calz">
+<meta property="og:description" content="Elegí tu menú con anticipación. Es seguro: no pedimos datos ni pagos.">
 <meta property="og:site_name" content="ServiCorp">
 <style>
 :root{--ink:#1f2933;--mut:#6b7785;--bg:#f4f1ea;--card:#fff;--ac:#2f6f4f;--acd:#245a40;--bd:#e3ded3;--warn:#a4452c}
@@ -22,7 +23,14 @@ fieldset{border:0;padding:0;margin:12px 0 0}
 legend{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mut);padding:0;margin-bottom:6px}
 label.op{display:flex;gap:10px;align-items:center;padding:12px;border:1.5px solid var(--bd);border-radius:10px;margin-bottom:6px;cursor:pointer;min-height:48px}
 label.op:has(input:checked){border-color:var(--ac);background:#eef5f0}
-input[type=radio]{width:20px;height:20px;accent-color:var(--ac);flex:none}
+input[type=radio],input[type=checkbox]{width:20px;height:20px;accent-color:var(--ac);flex:none}
+.brand{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--acd);margin:4px 0 0}
+.info{background:#eef5f0;border:1px solid #cfe0d4;border-radius:12px;padding:12px;margin-bottom:14px;font-size:15px}
+.info p{margin:0 0 6px}.info p:last-child{margin:0}
+.sum ul{margin:6px 0 0;padding-left:18px}.sum li{margin-bottom:4px}
+.lic{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:14px;color:var(--mut);margin-bottom:12px}
+.lic button{min-height:36px;padding:6px 12px;background:none;color:var(--acd);border:1px solid var(--bd)}
+input[type=date]{font:inherit;padding:10px;border:1.5px solid var(--bd);border-radius:10px;width:100%;margin-top:4px}
 button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:13px 16px;cursor:pointer;min-height:48px}
 .go{background:var(--ac);color:#fff;width:100%;margin-top:12px}
 .go:disabled{opacity:.5}
@@ -39,60 +47,110 @@ const SB_URL='https://aixruzmugmcupbiymouk.supabase.co';
 const SB_KEY='sb_publishable_Lkd7Px-c_HS0A98KZzFVlQ_JgG0Rl4N';
 const app=document.getElementById('app');
 const token=new URLSearchParams(location.search).get('t')||'';
-const MSG={link_invalido:'Este link no es válido o fue desactivado. Pedí uno nuevo por WhatsApp.',link_vencido:'Este link venció. Pedí uno nuevo por WhatsApp.',fuera_de_plazo:'Ese día ya está cerrado: se elige con anticipación.',sin_menu:'Todavía no hay menú cargado para ese día.',plato_invalido:'Ese plato ya no está disponible. Actualizá la página.',postre_invalido:'Ese postre ya no está disponible. Actualizá la página.'};
+const MSG={link_invalido:'Este link no es válido o fue desactivado. Pedí uno nuevo por WhatsApp.',link_vencido:'Este link venció. Pedí uno nuevo por WhatsApp.',fuera_de_plazo:'Alguno de esos días ya está cerrado. Actualizá la página y revisá tu selección.',sin_menu:'Todavía no hay menú cargado para ese día.',plato_invalido:'Algún plato ya no está disponible. Actualizá la página.',postre_invalido:'Algún postre ya no está disponible. Actualizá la página.',demasiados_platos:'Podés elegir hasta 2 platos por día.',en_licencia:'Ese día está dentro de tu licencia.',licencia_invalida:'Revisá las fechas: la de inicio tiene que ser anterior o igual a la de fin.'};
+let R=null,SEL={},INIT={},editLic=false;
 
 function el(t,a,...k){const e=document.createElement(t);for(const x in(a||{})){if(x==='class')e.className=a[x];else if(x.startsWith('on'))e[x]=a[x];else e.setAttribute(x,a[x])}for(const c of k.flat())if(c!=null)e.append(c.nodeType?c:document.createTextNode(c));return e}
 function titulo(s){return(s||'').toLowerCase().replace(/(^|\s)\S/g,m=>m.toUpperCase())}
 function diaTxt(f){const[y,m,d]=f.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'})}
-
+function fCorta(f){const[y,m,d]=f.split('-');return d+'/'+m+'/'+y}
 async function rpc(fn,args){
   const r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(args)});
   const j=await r.json().catch(()=>({}));
   if(!r.ok){const c=(j.message||'').trim();const e=new Error(MSG[c]||'No pudimos completar la acción. Probá de nuevo en un momento.');e.code=c;throw e}
   return j;
 }
-function fail(msg){app.replaceChildren(el('div',{class:'err'},msg))}
+function fail(msg){app.replaceChildren(el('div',{class:'brand'},'ServiCorp'),el('div',{class:'err'},msg))}
+function cabecera(){
+  return [el('div',{class:'brand'},'ServiCorp'),el('h1',{},'ServiCorp para '+R.comercio),el('p',{class:'sub'},'Hola, '+titulo((R.nombre||'').split(' ')[0])+' 👋🏼 Elegí tu menú con anticipación. Es seguro: no pedimos datos ni pagos.')];
+}
+const key=s=>JSON.stringify([s.p.slice().sort(),s.q||'']);
+function initSel(){SEL={};INIT={};R.dias.forEach(d=>{if(!d.abierto)return;const p=d.pedido;const s={p:p?p.principales.slice():[],q:p&&p.postre&&p.postre!=='sin postre'?p.postre:''};SEL[d.fecha]=s;INIT[d.fecha]=key(s)})}
+const linea=(f,p,q)=>diaTxt(f)+': '+p.join(' + ')+(q?' + '+q:'');
 
-function diaCard(d){
-  const c=el('div',{class:'card'});
-  c.append(el('h2',{},diaTxt(d.fecha),el('span',{class:'tag'+(d.abierto?'':' off')},d.abierto?'Podés elegir':'Cerrado')));
-  const ped=d.pedido;
-  if(!d.abierto){
-    c.append(el('div',{class:'mine'},ped?('Tu pedido: '+ped.principal+(ped.postre&&ped.postre!=='sin postre'?' + '+ped.postre:'')):'Ya no se puede pedir para este día.'));
-    return c;
-  }
-  const form=el('form');
-  const g1=el('fieldset',{},el('legend',{},'Menú del día'));
-  d.principales.forEach((p,i)=>g1.append(el('label',{class:'op'},el('input',{type:'radio',name:'p',value:p,required:'',...(ped&&ped.principal===p?{checked:''}:{})}),p)));
-  form.append(g1);
-  if(d.postres.length){
-    const g2=el('fieldset',{},el('legend',{},'Postre'));
-    g2.append(el('label',{class:'op'},el('input',{type:'radio',name:'q',value:'',...(!ped||ped.postre==='sin postre'?{checked:''}:{})}),'Sin postre'));
-    d.postres.forEach(p=>g2.append(el('label',{class:'op'},el('input',{type:'radio',name:'q',value:p,...(ped&&ped.postre===p?{checked:''}:{})}),p)));
-    form.append(g2);
-  }
+/* Pantalla de licencia */
+function pantallaLicencia(){
+  const L=R.licencia||{};
   const msg=el('div');
-  const go=el('button',{class:'go',type:'submit'},ped?'Guardar cambio':'Confirmar pedido');
-  form.append(go);
-  if(ped)form.append(el('button',{class:'no',type:'button',onclick:()=>enviar('',''),},'Cancelar este pedido'));
-  form.append(msg);
-  async function enviar(p,q){
-    go.disabled=true;msg.replaceChildren();
-    try{await rpc('link_pedir',{p_token:token,p_fecha:d.fecha,p_principal:p,p_postre:q});await cargar(d.fecha)}
+  const d1=el('input',{type:'date',min:R.hoy,value:L.desde||''}),d2=el('input',{type:'date',min:R.hoy,value:L.hasta||''});
+  const fechas=el('div',{style:'margin-top:10px;display:'+(L.desde?'block':'none')},el('label',{},'Desde',d1),el('div',{style:'height:8px'}),el('label',{},'Hasta (inclusive)',d2));
+  const rNo=el('input',{type:'radio',name:'lic',value:'no',...(L.ok&&!L.desde?{checked:''}:{})}),rSi=el('input',{type:'radio',name:'lic',value:'si',...(L.desde?{checked:''}:{})});
+  [rNo,rSi].forEach(r=>r.onchange=()=>{fechas.style.display=rSi.checked?'block':'none'});
+  const go=el('button',{class:'go',type:'button',onclick:async()=>{
+    msg.replaceChildren();
+    if(!rNo.checked&&!rSi.checked)return msg.append(el('div',{class:'err'},'Elegí una de las dos opciones.'));
+    if(rSi.checked&&(!d1.value||!d2.value))return msg.append(el('div',{class:'err'},'Completá las dos fechas.'));
+    go.disabled=true;
+    try{await rpc('link_licencia',{p_token:token,p_desde:rSi.checked?d1.value:null,p_hasta:rSi.checked?d2.value:null});editLic=false;await cargar()}
     catch(e){msg.replaceChildren(el('div',{class:'err'},e.message));go.disabled=false}
-  }
-  form.onsubmit=ev=>{ev.preventDefault();const f=new FormData(form);enviar(f.get('p')||'',f.get('q')||'')};
-  c.append(form);
-  return c;
+  }},'Continuar');
+  app.replaceChildren(...cabecera(),el('div',{class:'card'},el('h2',{},'¿Vas a estar de licencia?'),
+    el('p',{class:'sub',style:'margin:4px 0 10px'},'Así no te mostramos menús de esos días ni te escribimos mientras no estés.'),
+    el('label',{class:'op'},rNo,'No, no me tomo licencia'),el('label',{class:'op'},rSi,'Sí, voy a estar de licencia'),fechas,go,msg));
 }
 
-async function cargar(okFecha){
-  let r;
-  try{r=await rpc('link_menu',{p_token:token})}catch(e){return fail(e.message)}
-  const out=[el('h1',{},'Hola, '+titulo((r.nombre||'').split(' ')[0])+' 👋'),el('p',{class:'sub'},r.comercio+' · Elegí tu menú con anticipación.')];
-  if(!r.dias.length)out.push(el('div',{class:'card'},'Todavía no hay menús cargados para los próximos días. Volvé a entrar más tarde.'));
-  r.dias.forEach(d=>{const c=diaCard(d);if(d.fecha===okFecha&&d.pedido)c.append(el('div',{class:'ok'},'✓ Listo, tu pedido quedó guardado.'));out.push(c)});
-  app.replaceChildren(...out);
+/* Pantalla de menús */
+function diaCard(d,refresh){
+  const c=el('div',{class:'card'});
+  c.append(el('h2',{},diaTxt(d.fecha),el('span',{class:'tag'+(d.abierto?'':' off')},d.abierto?'Podés elegir':'Cerrado')));
+  if(!d.abierto){
+    const p=d.pedido;
+    c.append(el('div',{class:'mine'},p?('Tu pedido: '+p.principales.join(' + ')+(p.postre&&p.postre!=='sin postre'?' + '+p.postre:'')):'Ya no se puede pedir para este día.'));
+    return c;
+  }
+  const s=SEL[d.fecha];const note=el('div',{class:'mine',style:'color:var(--warn)'});
+  const g1=el('fieldset',{},el('legend',{},'Menú (podés elegir hasta 2)'));
+  d.principales.forEach(p=>{
+    const i=el('input',{type:'checkbox',...(s.p.includes(p)?{checked:''}:{})});
+    i.onchange=()=>{note.textContent='';
+      if(i.checked){if(s.p.length>=2){i.checked=false;note.textContent='Podés elegir hasta 2 platos por día.';return}s.p.push(p)}
+      else s.p=s.p.filter(x=>x!==p);
+      refresh()};
+    g1.append(el('label',{class:'op'},i,p));
+  });
+  c.append(g1,note);
+  if(d.postres.length){
+    const g2=el('fieldset',{},el('legend',{},'Postre'));
+    const op=(v,t)=>{const i=el('input',{type:'radio',name:'q'+d.fecha,...(s.q===v?{checked:''}:{})});i.onchange=()=>{s.q=v;refresh()};return el('label',{class:'op'},i,t)};
+    g2.append(op('','Sin postre'));d.postres.forEach(p=>g2.append(op(p,p)));
+    c.append(g2);
+  }
+  return c;
+}
+function pantallaMenu(okMsg){
+  const L=R.licencia||{};
+  const out=[...cabecera()];
+  if(okMsg)out.push(el('div',{class:'ok',style:'margin:0 0 14px'},okMsg));
+  out.push(el('div',{class:'info'},
+    el('p',{},'Podés elegir los dos menús del día, por si querés llevarte uno a casa o pedir para un compañero.'),
+    el('p',{},'Podés elegir o cambiar tu menú hasta '+R.te+' hs antes del día elegido (cierre a las '+R.tc+':00 hs). Hoy se puede elegir desde el '+diaTxt(R.primer_dia_abierto)+'. Los días más cercanos se van cerrando con el paso del tiempo.')));
+  out.push(el('div',{class:'lic'},el('span',{},L.desde?('Licencia: del '+fCorta(L.desde)+' al '+fCorta(L.hasta)):'Sin licencia'),el('button',{type:'button',onclick:()=>{editLic=true;render()}},'Cambiar')));
+  const sum=el('div',{class:'card sum'}),msg=el('div');
+  const go=el('button',{class:'go',type:'button'},'Confirmar pedido');
+  function refresh(){
+    const items=[];
+    R.dias.forEach(d=>{
+      if(d.abierto){const s=SEL[d.fecha];if(s.p.length)items.push(linea(d.fecha,s.p,s.q))}
+      else if(d.pedido)items.push(linea(d.fecha,d.pedido.principales,d.pedido.postre&&d.pedido.postre!=='sin postre'?d.pedido.postre:''));
+    });
+    sum.replaceChildren(el('h2',{style:'text-transform:none'},'Resumen de tu selección'),items.length?el('ul',{},items.map(t=>el('li',{},t))):el('div',{class:'mine'},'Todavía no elegiste ningún menú.'));
+    go.disabled=!R.dias.some(d=>d.abierto&&key(SEL[d.fecha])!==INIT[d.fecha]);
+  }
+  go.onclick=async()=>{
+    msg.replaceChildren();go.disabled=true;
+    const lista=R.dias.filter(d=>d.abierto&&key(SEL[d.fecha])!==INIT[d.fecha]).map(d=>({fecha:d.fecha,principales:SEL[d.fecha].p,postre:SEL[d.fecha].q}));
+    try{await rpc('link_confirmar',{p_token:token,p_pedidos:lista});await cargar('✓ Listo, tu pedido quedó guardado. Podés volver a entrar con este mismo link para cambiarlo.');scrollTo(0,0)}
+    catch(e){msg.replaceChildren(el('div',{class:'err'},e.message));go.disabled=false}
+  };
+  if(!R.dias.length)out.push(el('div',{class:'card'},'Todavía no hay menús cargados para los próximos días. Volvé a entrar más tarde.'));
+  R.dias.forEach(d=>out.push(diaCard(d,refresh)));
+  out.push(sum,go,msg);
+  app.replaceChildren(...out);refresh();
+}
+function render(okMsg){(!R.licencia.ok||editLic)?pantallaLicencia():pantallaMenu(okMsg)}
+async function cargar(okMsg){
+  try{R=await rpc('link_menu',{p_token:token})}catch(e){return fail(e.message)}
+  initSel();render(okMsg);
 }
 if(!token)fail('Falta el código en el link. Pedí tu link personal por WhatsApp.');else cargar();
 </script>
