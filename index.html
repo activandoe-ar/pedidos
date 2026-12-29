@@ -122,8 +122,8 @@ function pantallaMenu(okMsg){
   const out=[...cabecera()];
   if(okMsg)out.push(el('div',{class:'ok',style:'margin:0 0 14px'},okMsg));
   out.push(el('div',{class:'info'},
-    el('p',{},'Podés elegir los dos menús del día, por si querés llevarte uno a casa o pedir para un compañero.'),
-    el('p',{},'Podés elegir o cambiar tu menú hasta '+R.te+' hs antes del día elegido (cierre a las '+R.tc+':00 hs). Hoy se puede elegir desde el '+diaTxt(R.primer_dia_abierto)+'. Los días más cercanos se van cerrando con el paso del tiempo.')));
+    el('p',{},'Podés seleccionar los dos menús del día, por si querés llevarte uno a casa o pedir para un compañero.'),
+    el('p',{},'Hasta '+R.te+' hs antes del día elegido (cierre a las '+R.tc+':00 hs) podés elegir o cambiar tu menú. Hoy se puede elegir desde el '+diaTxt(R.primer_dia_abierto)+'. Pasadas las '+R.te+' se inhabilitan las opciones con el paso del tiempo.')));
   out.push(el('div',{class:'lic'},el('span',{},L.desde?('Licencia: del '+fCorta(L.desde)+' al '+fCorta(L.hasta)):'Sin licencia'),el('button',{type:'button',onclick:()=>{editLic=true;render()}},'Cambiar')));
   const sum=el('div',{class:'card sum'}),msg=el('div');
   const go=el('button',{class:'go',type:'button'},'Confirmar pedido');
