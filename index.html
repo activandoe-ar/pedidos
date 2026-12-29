@@ -123,7 +123,7 @@ function pantallaMenu(okMsg){
   if(okMsg)out.push(el('div',{class:'ok',style:'margin:0 0 14px'},okMsg));
   out.push(el('div',{class:'info'},
     el('p',{},'Podés seleccionar los dos menús del día, por si querés llevarte uno a casa o pedir para un compañero.'),
-    el('p',{},'Hasta '+R.te+'hs antes del día elegido (cierre a las '+R.tc+':00hs) podés elegir o cambiar tu menú. Hoy se puede elegir desde el '+diaTxt(R.primer_dia_abierto)+'. Pasadas las '+R.te+' se inhabilitan las opciones con el paso del tiempo.')));
+    el('p',{},'Hasta '+R.te+'hs antes del día elegido (cierre a las '+R.tc+':00hs) podés elegir o cambiar tu menú. Hoy se puede elegir desde el '+diaTxt(R.primer_dia_abierto)+'. Pasadas las '+R.te+' se inhabilitan las opciones con el paso del tiempo.'));
     el('p',{},'Al final encontrarás un resumen de los menú seleccionados y el botón para confirmar el envio de tus resservas.'))),
   out.push(el('div',{class:'lic'},el('span',{},L.desde?('Licencia: del '+fCorta(L.desde)+' al '+fCorta(L.hasta)):'Sin licencia'),el('button',{type:'button',onclick:()=>{editLic=true;render()}},'Cambiar')));
   const sum=el('div',{class:'card sum'}),msg=el('div');
