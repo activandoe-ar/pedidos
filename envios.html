@@ -41,7 +41,7 @@ td.a button{margin-left:4px}
 <script>
 const SB_URL='https://aixruzmugmcupbiymouk.supabase.co';
 const SB_KEY='sb_publishable_Lkd7Px-c_HS0A98KZzFVlQ_JgG0Rl4N';
-const EMP={calz:{cod:'CALZ',nombre:'CALZ',desde:'+5411944710113'},trib:{cod:'TRIB',nombre:'Tribunales',desde:'+5491131582003'}};
+const EMP={calz:{cod:'CALZ',nombre:'CALZ',desde:'+5491144710113'},trib:{cod:'TRIB',nombre:'Tribunales',desde:'+5491131582003'}};
 const LIMITE_DIA=40;
 const MSG0='Hola {nombre}! 👋🏼 Te escribimos del Bar del Calz. Ahora podés elegir tu menú con anticipación desde tu link personal, sin usuario ni contraseña. 🛡️ Es segura y no pedimos datos comprometedores, ni claves, ni nada.\n{link}\nBienvenidos a ServiCorp plataforma gastronómica.\n¡Gracias!';
 const app=document.getElementById('app');
@@ -74,10 +74,11 @@ function login(msg){
 
 async function cargar(){
   try{
-    rows=await api('usuarios?select=id,nombre,sector,celular,perfil,base,links_pedido(token,activo,enviado_at)&base=in.(CALZ,TRIB)&order=nombre&limit=2000');
+    rows=await api('usuarios?select=id,nombre,sector,celular,perfil,base,links_pedido(token,activo,enviado_at,licencia_desde,licencia_hasta)&base=in.(CALZ,TRIB)&order=nombre&limit=2000');
   }catch(e){return login('No se pudieron cargar los datos: '+e.message)}
   pintar();
 }
+const enLic=r=>{const l=lk(r);const h=new Date().toISOString().slice(0,10);return !!(l&&l.licencia_desde&&l.licencia_hasta>=h)};
 const lk=r=>Array.isArray(r.links_pedido)?r.links_pedido[0]:r.links_pedido;
 const corpDe=r=>r.base;
 const hoyStr=()=>new Date().toDateString();
@@ -102,9 +103,9 @@ function pintar(){
   const ta=el('textarea',{oninput:ev=>lsSet('msg2',ev.target.value)});ta.value=lsGet('msg2',MSG0);
   const tb=el('table');
   function tabla(){
-    const v=lista.filter(r=>{const l=lk(r),t=(r.nombre+' '+(r.sector||'')+' '+r.celular).toLowerCase();return t.includes(filtro.q.toLowerCase())&&(filtro.est==='todos'||(filtro.est==='pend')===!l.enviado_at)});
+    const v=lista.filter(r=>{const l=lk(r),t=(r.nombre+' '+(r.sector||'')+' '+r.celular).toLowerCase();return t.includes(filtro.q.toLowerCase())&&(filtro.est==='todos'||(filtro.est==='pend'&&!l.enviado_at&&!enLic(r))||(filtro.est==='env'&&!!l.enviado_at))});
     tb.replaceChildren(...v.map(r=>{const l=lk(r);return el('tr',{},
-      el('td',{},el('div',{class:'n'},titulo(r.nombre),r.perfil?el('span',{class:'v'},r.perfil):null),el('div',{class:'s'},(r.sector||'—')+' · '+r.celular)),
+      el('td',{},el('div',{class:'n'},titulo(r.nombre),r.perfil?el('span',{class:'v'},r.perfil):null),el('div',{class:'s'},(r.sector||'—')+' · '+r.celular),enLic(r)?el('div',{class:'s',style:'color:#a4452c'},'De licencia: '+l.licencia_desde.split('-').reverse().join('/')+' al '+l.licencia_hasta.split('-').reverse().join('/')+' · no enviar'):null),
       el('td',{class:'a'},l.enviado_at?el('span',{class:'ok'},'✓ '+new Date(l.enviado_at).toLocaleDateString('es-AR',{day:'numeric',month:'numeric'})+' '):null,
         el('button',{onclick:()=>navigator.clipboard&&navigator.clipboard.writeText(msgPara(r)).then(()=>{})},'Copiar'),
         el('button',{class:'wa',onclick:()=>enviar(r)},l.enviado_at?'Reenviar':'WhatsApp')))}));
